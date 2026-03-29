@@ -1,0 +1,78 @@
+--// ANTI CRASH + STABILITY (SAFE VERSION)
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- tránh crash do lỗi script
+task.spawn(function()
+    while true do
+        pcall(function()
+            if LocalPlayer.Character then
+                local humanoid = LocalPlayer.Character:FindFirstChild("Humanoid")
+                if humanoid and humanoid.Health <= 0 then
+                    -- tự respawn nếu chết
+                    LocalPlayer.CharacterAdded:Wait()
+                end
+            end
+        end)
+        task.wait(2)
+    end
+end)
+
+-- tránh lỗi teleport spam
+local lastAction = 0
+local function safeCall(func)
+    if tick() - lastAction > 0.1 then
+        lastAction = tick()
+        pcall(func)
+    end
+end
+
+print("✅ Stability Mode Loaded (Safe)")
+-- Anti Security Kick + Anti Crash (2026 version)
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Hook Namecall (chặn Kick, Destroy, etc.)
+local oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+    local method = getnamecallmethod()
+    local args = {...}
+
+    if method == "Kick" then
+        warn("[ANTI-KICK] Đã chặn Kick từ:", tostring(self))
+        return task.wait(9e9) -- Ngăn kick thực hiện
+    end
+
+    if method == "FireServer" and typeof(args[1]) == "string" then
+        if args[1]:lower():find("kick") or args[1]:lower():find("ban") then
+            warn("[ANTI-KICK] Đã chặn FireServer Kick/Ban")
+            return
+        end
+    end
+
+    return oldNamecall(self, ...)
+end)
+
+-- Bảo vệ Character & Humanoid
+LocalPlayer.CharacterAdded:Connect(function(char)
+    local humanoid = char:WaitForChild("Humanoid", 5)
+    if humanoid then
+        hookmetamethod(humanoid, "__namecall", function(self, ...)
+            if getnamecallmethod() == "Destroy" or getnamecallmethod() == "BreakJoints" then
+                warn("[ANTI-CRASH] Đã chặn Destroy/BreakJoints")
+                return
+            end
+            return oldNamecall(self, ...)
+        end)
+    end
+end)
+
+-- Chặn một số phương thức khác
+for _, v in pairs({"Destroy", "BreakJoints", "kick"}) do
+    hookfunction(game.Destroy, function() end)
+    hookfunction(Instance.new("Humanoid").Destroy, function() end)
+end
+
+print("✅ Anti Security Kick + Anti Crash đã được load thành công!")
+print("   - Chặn Kick từ client")
+print("   - Chặn một số loại crash phổ biến")
